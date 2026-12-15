@@ -14,13 +14,13 @@ fi
 SIZE=$(wc -c < "$IN" | tr -d ' ')
 
 {
-    echo "\t.globl ${SYM}"
-    echo "\t.globl size_${SYM}"
-    echo ""
-    echo "\t.data"
-    echo "\t.align 4"
-    echo ""
-    echo "${SYM}:"
+    printf '\t.globl %s\n' "${SYM}"
+    printf '\t.globl size_%s\n' "${SYM}"
+    printf '\n'
+    printf '\t.data\n'
+    printf '\t.align 4\n'
+    printf '\n'
+    printf '%s:\n' "${SYM}"
     # Emit bytes as .byte directives, 16 per line
     od -An -tx1 -v "$IN" | tr -s ' ' '\n' | grep -v '^$' | \
     awk 'BEGIN{n=0} {
@@ -30,10 +30,10 @@ SIZE=$(wc -c < "$IN" | tr -d ' ')
         if (n==16) { printf "\n"; n=0 }
     }
     END { if (n!=0) printf "\n" }'
-    echo ""
-    echo "\t.align 4"
-    echo "size_${SYM}:"
-    echo "\t.word ${SIZE}"
+    printf '\n'
+    printf '\t.align 4\n'
+    printf 'size_%s:\n' "${SYM}"
+    printf '\t.word %s\n' "${SIZE}"
 } > "$OUT"
 
 echo "genbin2s: $IN -> $OUT (${SIZE} bytes, symbol ${SYM})"

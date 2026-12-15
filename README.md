@@ -16,10 +16,8 @@ Depois que o GitHub Actions terminar, no artefato **GSM-DS3USB** você encontra:
 
 ## Como usar no PS2
 
-1. Coloque na mesma pasta (USB, MC ou host):
-   - `GSM.ELF`
-   - `USBD.IRX`
-   - `DS34USB.IRX` (renomeie `ds34usb.irx` se precisar)
+1. Coloque apenas o `GSM.ELF` onde quiser (USB, MC ou host).
+   `USBD` e `DS34USB` já vão **embutidos** no ELF — não precisa copiar os `.IRX`.
 
 2. Conecte o DualShock 3 no USB do PS2 (pode precisar pressionar o botão PS uma vez para ativar).
 

@@ -22,14 +22,24 @@ static u8 ds34usb_inited = 0;
 
 int ds34usb_init()
 {
+    int tries;
+
     ds34usb.server = NULL;
 
-    do {
+    /* Bounded wait: if DS34USB.IRX is not loaded the RPC server never appears,
+       and an unbounded loop here would hang the program on a black screen. */
+    for (tries = 0; tries < 50; tries++) {
         if (SifBindRpc(&ds34usb, DS34USB_BIND_RPC_ID, 0) < 0)
             return 0;
 
+        if (ds34usb.server)
+            break;
+
         nopdelay();
-    } while (!ds34usb.server);
+    }
+
+    if (!ds34usb.server)
+        return 0;
 
     ds34usb_inited = 1;
 

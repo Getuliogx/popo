@@ -12,6 +12,7 @@ EE_BIN  = $(PACKAGE).ELF
 
 EE_OBJS := gsm_engine.o gsm_api.o elf.o loader.o
 EE_OBJS += iomanx.o filexio.o ps2fs.o fakehost.o
+EE_OBJS += usbd.o ds34usb.o
 EE_OBJS += timer.o pad.o libds34usb.o
 
 EE_INCS += -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include
@@ -58,6 +59,7 @@ dump:
 clean:
 	rm -f *.ELF *.o *.a *.s *.i *.map
 	$(MAKE) -C loader clean || true
+	$(MAKE) -C ds34usb_src/iop clean || true
 
 rebuild: clean all
 
@@ -76,6 +78,16 @@ ps2fs.s:
 fakehost.s:
 	$(BIN2S) $(PS2SDK)/iop/irx/fakehost.irx fakehost.s fakehost_irx
 
+usbd.s:
+	$(BIN2S) $(PS2SDK)/iop/irx/usbd.irx usbd.s usbd_irx
+
+# ds34usb.irx is built from ds34usb_src/iop and embedded into the ELF
+ds34usb_src/iop/ds34usb.irx:
+	$(MAKE) -C ds34usb_src/iop
+
+ds34usb.s: ds34usb_src/iop/ds34usb.irx
+	$(BIN2S) ds34usb_src/iop/ds34usb.irx ds34usb.s ds34usb_irx
+
 loader.s:
 	$(MAKE) -C loader
 	$(BIN2S) loader/loader.elf loader.s loader_elf
@@ -87,6 +99,8 @@ filexio.o: filexio.s
 ps2fs.o: ps2fs.s
 fakehost.o: fakehost.s
 loader.o: loader.s
+usbd.o: usbd.s
+ds34usb.o: ds34usb.s
 
 %.o: %.s
 	$(EE_CC) $(EE_CFLAGS) -c $< -o $@

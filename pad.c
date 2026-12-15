@@ -148,8 +148,10 @@ static u32 ds3_buttons_to_paddata(u8 *data)
 {
 	// data[0] + data[1] form the 16-bit button word in standard DualShock order
 	// (same bit layout as libpad PAD_xxx defines)
+	// ds34usb reports are ACTIVE-LOW (idle = 0xFFFF), like native libpad
+	// buttons, so invert them the same way readpad does (0xffff ^ btns).
 	u16 btns = data[0] | (data[1] << 8);
-	return (u32)btns;
+	return (u32)(0xffff ^ btns);
 }
 //---------------------------------------------------------------------------
 // Read DS3 USB pads and update ds3_* variables

@@ -17,7 +17,6 @@
 #include <string.h>
 #include <debug.h>
 #include <sifrpc.h>
-#define NEWLIB_PORT_AWARE
 #include <fileXio_rpc.h>
 #include <loadfile.h>
 #include <sbv_patches.h>

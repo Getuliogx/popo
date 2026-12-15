@@ -19,7 +19,7 @@ EE_INCS += -I$(PS2SDK)/ports/include
 EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/dma/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/toolkit/include
 EE_INCS += -I.
 
-EE_CFLAGS  += -D_EE -DNEWLIB_PORT_AWARE -O2 -G0 -Wall $(EE_INCS)
+EE_CFLAGS  += -D_EE -DNEWLIB_PORT_AWARE -O2 -G0 -Wall -Wno-array-bounds $(EE_INCS)
 EE_ASFLAGS += -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I.
 
 EE_LIBS = -lmc -lpad -lfileXio -lpatches -ldebug -lc -lkernel

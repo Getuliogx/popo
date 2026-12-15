@@ -285,6 +285,15 @@ int main(int argc, char *argv[])
 {
     char s[256],fakepart[128], *ptr;
     int pid=-1;
+    static char arg0[256], arg1[128];
+
+// The argv strings live in the memory of the program that launched us (GSM,
+// at 0x100000+). wipeUserMem() zeroes all of that, so copy them FIRST.
+    arg0[0] = arg1[0] = 0;
+    if (argc >= 1 && argv != NULL && argv[0] != NULL)
+        strncpy(arg0, argv[0], sizeof(arg0) - 1);
+    if (argc >= 2 && argv != NULL && argv[1] != NULL)
+        strncpy(arg1, argv[1], sizeof(arg1) - 1);
 
 // Initialize
     SifInitRpc(0);
@@ -292,22 +301,22 @@ int main(int argc, char *argv[])
     wipeUserMem();
     dbgprintf("Welcome to Loader of LaunchELF v3.50\nPlease wait...loading.\n");
 
-    strcpy(s,argv[0]);
+    strcpy(s,arg0);
     dbgprintf("argv[0] = %s\n",s);
-    if (argc==1)
+    if (argc < 2)
     {                       // should be two params passed by menu
-        while(1);               // leave this here for adding mc0, host or other
-                            // to be added in future
+        ExecOSD(0, NULL);       // nothing to load: go back to the PS2 browser
     }
-    if (argc==2)                // if call came from hddmenu.elf
-    {                       // arg1=path to ELF, arg2=partition to mount
-        strcpy(partition,argv[1]);
+    {                       // arg0=path to ELF, arg1=partition to mount
+        strcpy(partition,arg1);
         dbgprintf("argv[1] = %s\n", partition);
         strcpy(HDDpath,s);
     }
     dbgprintf("Loading %s\n",HDDpath);
     pid = pkoLoadElf(HDDpath);
     dbgprintf("pkoLoadElf returned %i\n",pid);
+    if (elfdata.epc == 0)       // could not load the ELF: return to PS2 browser
+        ExecOSD(0, NULL);       // instead of jumping to address 0
 ////    if (pid < 0)
 ////    {
 ////        dbgprintf("failed\n");
@@ -353,18 +362,10 @@ int main(int argc, char *argv[])
 ////    }
 ////    SleepThread();
     
-    __asm__ __volatile__(
-        ".set  noreorder\n\t"
-        "jal     FlushCache\n\t"
-        "li      $a0, 0\n\t"
-        "jal     FlushCache\n\t"
-        "li      $a0, 2\n\t"
-        "lui     $sp, 0x000a\n\t"
-        "nop\n\t"
-        "addiu   $sp, $sp, 0x8000\n\t"
-        "nop\n\t"
-        ".set  reorder\n\t"
-    );
+    // (old code here forced $sp to 0xA8000 by hand; with the modern, larger
+    //  loader image that address is inside the image, so just use the C stack)
+    FlushCache(0);
+    FlushCache(2);
     ExecPS2((void *)elfdata.epc, (void *)elfdata.gp, userArgs.argc, userArgs.argv);
     return 0;
 }

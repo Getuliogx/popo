@@ -3,10 +3,13 @@
 EE_BIN  = loader.elf
 EE_OBJS = loader.o
 
-EE_INCS := -I$(PS2SDK)/sbv/include -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I.
+EE_INCS := -I$(PS2SDK)/sbv/include -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I. -I..
 
 # Keep flags minimal; Makefile.pref already sets the correct EE toolchain flags
 EE_CFLAGS  := -D_EE -DNEWLIB_PORT_AWARE -O2 -G0 -Wall $(EE_INCS)
+ifeq ($(DEBUG_STAGES),1)
+EE_CFLAGS  += -DGSM_DEBUG_STAGES
+endif
 EE_LDFLAGS := -L$(PS2SDK)/sbv/lib -L$(PS2SDK)/ee/lib
 
 # The modern PS2SDK pulls much more libc into this loader (~170 KB), so the old

@@ -20,6 +20,13 @@ EE_INCS += -I$(PS2SDK)/ports/include
 EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/dma/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/toolkit/include
 EE_INCS += -I.
 
+# Diagnostic stage colors (see dbgstage.h). Use "make DEBUG_STAGES=0" to disable.
+DEBUG_STAGES ?= 1
+export DEBUG_STAGES
+ifeq ($(DEBUG_STAGES),1)
+EE_CFLAGS  += -DGSM_DEBUG_STAGES
+endif
+
 EE_CFLAGS  += -D_EE -DNEWLIB_PORT_AWARE -O2 -G0 -Wall -Wno-array-bounds $(EE_INCS)
 EE_ASFLAGS += -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I.
 

@@ -12,6 +12,8 @@
 #include <fileXio_rpc.h>
 #include <sys/fcntl.h>
 
+#include "dbgstage.h"
+
 #define MAX_PATH 1025
 
 extern u8 *loader_elf;
@@ -379,6 +381,8 @@ void RunLoaderElf(char *filename, char *party)
 			memset(eph[i].vaddr + eph[i].filesz, 0,
 					eph[i].memsz - eph[i].filesz);
 	}
+
+	DBG_STAGE(STG_MAGENTA);
 
 /* Let's go.  */
 	fioExit();

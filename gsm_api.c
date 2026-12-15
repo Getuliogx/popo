@@ -30,6 +30,7 @@
 
 #include "timer.h"
 #include "pad.h"
+#include "dbgstage.h"
 
 #define TITLE			"Graphics Synthesizer Mode Selector"
 #define VERSION			"0.38"
@@ -852,6 +853,7 @@ outer_loop_restart:
 	gsKit_vram_clear(gsGlobal);
 	gsKit_deinit_global(gsGlobal); // Free all memory allocated by gsGlobal structures
 	CleanUp();
+	DBG_STAGE_INIT(STG_RED);
 
 	InitGSM(predef_vmode[predef_vmode_idx].interlace, \
 					predef_vmode[predef_vmode_idx].mode, \
@@ -862,6 +864,7 @@ outer_loop_restart:
 					XOffset, \
 					YOffset, \
 					off_on[skip_videos_idx].value);
+	DBG_STAGE(STG_GREEN);
 
 	// Call sceSetGsCrt syscall in order to "bite" the new video mode
 	__asm__ __volatile__(
@@ -879,7 +882,10 @@ outer_loop_restart:
 			"r" (predef_vmode[predef_vmode_idx].ffmd)
 	);
 
+	DBG_STAGE(STG_BLUE);
+
 	// Exit from GSM to the selected method
+	DBG_STAGE(STG_YELLOW);
 	if(exit_option_idx == 0) {
 		__asm__ __volatile__( // Run PS2 Browser
 		".set noreorder\n"

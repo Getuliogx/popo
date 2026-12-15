@@ -44,6 +44,7 @@
 #include "errno.h"
 #include "libhdd.h"
 #include "sbv_patches.h"
+#include "dbgstage.h"
 //--------------------------------------------------------------
 //#define DEBUG
 #ifdef DEBUG
@@ -295,10 +296,13 @@ int main(int argc, char *argv[])
     if (argc >= 2 && argv != NULL && argv[1] != NULL)
         strncpy(arg1, argv[1], sizeof(arg1) - 1);
 
+    DBG_STAGE(STG_CYAN);
+
 // Initialize
     SifInitRpc(0);
     dbginit_scr();
     wipeUserMem();
+    DBG_STAGE(STG_WHITE);
     dbgprintf("Welcome to Loader of LaunchELF v3.50\nPlease wait...loading.\n");
 
     strcpy(s,arg0);
@@ -315,8 +319,11 @@ int main(int argc, char *argv[])
     dbgprintf("Loading %s\n",HDDpath);
     pid = pkoLoadElf(HDDpath);
     dbgprintf("pkoLoadElf returned %i\n",pid);
-    if (elfdata.epc == 0)       // could not load the ELF: return to PS2 browser
+    if (elfdata.epc == 0) {     // could not load the ELF: return to PS2 browser
+        DBG_STAGE(STG_PURPLE);
         ExecOSD(0, NULL);       // instead of jumping to address 0
+    }
+    DBG_STAGE(STG_ORANGE);
 ////    if (pid < 0)
 ////    {
 ////        dbgprintf("failed\n");
@@ -366,6 +373,7 @@ int main(int argc, char *argv[])
     //  loader image that address is inside the image, so just use the C stack)
     FlushCache(0);
     FlushCache(2);
+    DBG_STAGE(STG_GREY);
     ExecPS2((void *)elfdata.epc, (void *)elfdata.gp, userArgs.argc, userArgs.argv);
     return 0;
 }

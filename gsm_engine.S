@@ -47,7 +47,7 @@ GS_MODE_DTV_1080P=0x54
 # .gsm_engine section
 #####################################################
 
-.section .gsm_engine, "a"
+.section .gsm_engine, "ax", @progbits
 
 # -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
@@ -564,10 +564,10 @@ sq	$29, 0x1D0($k0)
 sq	$30, 0x1E0($k0)
 sq	$31, 0x1F0($k0)
 
-lq	$t0, -0x10($zero)	# t0 = entry k0
-lq	$t1, -0x20($zero)	# t1 = entry k1
-sq	$t0, 0x1A0($k0)		# store entry k0 in register array
-sq	$t1, 0x1B0($k0)		# store entry k1 in register array
+lq	$8, -0x10($zero)	# t0 = entry k0
+lq	$9, -0x20($zero)	# t1 = entry k1
+sq	$8, 0x1A0($k0)		# store entry k0 in register array
+sq	$9, 0x1B0($k0)		# store entry k1 in register array
 	
 #
 # The read/write ErrorEPC register holds the virtual address at which instruction
@@ -780,88 +780,88 @@ li	$v0,0						# preclear v0 as result DISPLAY1 accumulator
 # |------+-------+------------+---------------------------------------+-------+
 # | MAGH | 26:23 | int 0: 4:0 | magnification in horizontal direction | 0xF   |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl	$t0,$a1,23
-andi	$t0,$t0,0x0F
-addi	$t0,$t0,1		# t0 = Source_Width_Scale = Source_MAGH + 1
+dsrl	$8,$a1,23
+andi	$8,$8,0x0F
+addi	$8,$8,1		# t0 = Source_Width_Scale = Source_MAGH + 1
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DW   | 43:32 | int 0:12:0 | display area width - 1 (VCK units)    | 0xFFF |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl32	$t1,$a1,0
-andi	$t1,$t1,0x0FFF
-addi	$t1,$t1,1		# t1 = Source_Width = Source_DW + 1
-divu	$zero,$t1,$t0	# LO = Source_Pixels_Width = Source_Width / Source_Width_Scale
-dsrl32	$t0,$v1,0
-andi	$t5,$t0,0x0FFF
-mflo	$t4				# t4 = LO = Source_Pixels_Width
-addi	$t6,$t5,1		# t6 = Target_Width = Target_DW + 1
+dsrl32	$9,$a1,0
+andi	$9,$9,0x0FFF
+addi	$9,$9,1		# t1 = Source_Width = Source_DW + 1
+divu	$zero,$9,$8	# LO = Source_Pixels_Width = Source_Width / Source_Width_Scale
+dsrl32	$8,$v1,0
+andi	$13,$8,0x0FFF
+mflo	$12				# t4 = LO = Source_Pixels_Width
+addi	$14,$13,1		# t6 = Target_Width = Target_DW + 1
 nop
-divu	$zero,$t6,$t4	# LO = Target_Width_Scale = Target_Width / Source_Pixels_Width
+divu	$zero,$14,$12	# LO = Target_Width_Scale = Target_Width / Source_Pixels_Width
 nop
 nop
-mflo	$t0				# t0 = LO = Target_Width_Scale
-bne	$t0,$zero,have_DISPLAY1_write_2		# in case of (!Target_Width_Scale)
+mflo	$8				# t0 = LO = Target_Width_Scale
+bne	$8,$zero,have_DISPLAY1_write_2		# in case of (!Target_Width_Scale)
 nop						# {
-or	$t7,$zero,$t5		# t7 = Target_DW = Target_Width - 1
-sub	$t0,$t6,$t4			# t0 = Target_Width - Source_Pixels_Width
-li	$t4,0				# t4 = Target_MAGH = 0
+or	$15,$zero,$13		# t7 = Target_DW = Target_Width - 1
+sub	$8,$14,$12			# t0 = Target_Width - Source_Pixels_Width
+li	$12,0				# t4 = Target_MAGH = 0
 beq	$zero,$zero,have_DISPLAY1_write_4		# }
 nop						# otherwise
 						# Target_Width_Scale nonzero
 
 have_DISPLAY1_write_2:                     # {
-addi	$t1,$t0,-16		# t1 = Target_Width_Scale - 16
-bgtzl	$t1,have_DISPLAY1_write_3			# in case of (Target_Width_Scale > 0)
-or	$t0,$zero,16		# 	t0 = Target_Width_Scale = 16;
+addi	$9,$8,-16		# t1 = Target_Width_Scale - 16
+bgtzl	$9,have_DISPLAY1_write_3			# in case of (Target_Width_Scale > 0)
+or	$8,$zero,16		# 	t0 = Target_Width_Scale = 16;
 
 have_DISPLAY1_write_3:
-mult	$t4,$t0			# LO = Calculated_Width = (Target_MAGH * Target_Width_Scale)
+mult	$12,$8			# LO = Calculated_Width = (Target_MAGH * Target_Width_Scale)
 nop
 nop
-mflo	$t1				# t1 = LO = Calculated_Width
-addi	$t7,$t1,-1		# t7 = Calculated_DW = Calculated_Width - 1
-addi	$t4,$t0,-1		# t4 = Calculated_MAGH = Target_Width_Scale - 1
-sub	$t0,$t5,$t7			# t0 = Target_DW - Calculated_DW
+mflo	$9				# t1 = LO = Calculated_Width
+addi	$15,$9,-1		# t7 = Calculated_DW = Calculated_Width - 1
+addi	$12,$8,-1		# t4 = Calculated_MAGH = Target_Width_Scale - 1
+sub	$8,$13,$15			# t0 = Target_DW - Calculated_DW
 
 have_DISPLAY1_write_4:                     # }
-dsra $t0,$t0,1			# t0 = t0 / 2 = Half_Excess_Width (can be negative)
+dsra $8,$8,1			# t0 = t0 / 2 = Half_Excess_Width (can be negative)
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DX   | 11:0  | int 0:12:0 | x pos in display area (VCK units)     | 0xFFF |
 # '------^-------^------------^---------------------------------------^-------^
-andi	$t1,$v1,0x0FFF	# t1 = Target_DX
-add	$t6,$t0,$t1			# t6 = Calculated_DX = Target_DX + Half_Excess_Width
-bltzl	$t6,have_DISPLAY1_write_5			# in case of (Calculated_DX < 0)
-and	$t6,$t6,$zero		# 	Calculated_DX = 0;
+andi	$9,$v1,0x0FFF	# t1 = Target_DX
+add	$14,$8,$9			# t6 = Calculated_DX = Target_DX + Half_Excess_Width
+bltzl	$14,have_DISPLAY1_write_5			# in case of (Calculated_DX < 0)
+and	$14,$14,$zero		# 	Calculated_DX = 0;
 
 have_DISPLAY1_write_5:
-sub	$t0,$t1,$t6			# t0 = Target_DX - Calculated_DX
-bgtzl	$t0,have_DISPLAY1_write_6			# in case of (Target_DX > Calculated_DX)
-add	$t7,$t7,$t0			# 	t7 = Calculated_DW = Calculated_DW + Target_DX - Calculated_DX  # Target DW adjusted
+sub	$8,$9,$14			# t0 = Target_DX - Calculated_DX
+bgtzl	$8,have_DISPLAY1_write_6			# in case of (Target_DX > Calculated_DX)
+add	$15,$15,$8			# 	t7 = Calculated_DW = Calculated_DW + Target_DX - Calculated_DX  # Target DW adjusted
 
 have_DISPLAY1_write_6:
-andi	$t7,$t7,0x0FFF
-andi	$t4,$t4,0x000F
-andi	$t6,$t6,0x0FFF
-dsll32	$t0,$t7,0		# t0 = Calculated_DW
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DW)
-dsll	$t0,$t4,23
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_MAGH)
+andi	$15,$15,0x0FFF
+andi	$12,$12,0x000F
+andi	$14,$14,0x0FFF
+dsll32	$8,$15,0		# t0 = Calculated_DW
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DW)
+dsll	$8,$12,23
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_MAGH)
 
-la	$t0, X_offset
-lw	$t1, 0($t0)			# t1 = X_offset (signed)
-add	$t6, $t6, $t1		# t6 = Calculated_DX = Calculated_DX + X_offset
-bgez	$t6, have_DISPLAY1_write_7		# Is the result greater or equal to zero?
+la	$8, X_offset
+lw	$9, 0($8)			# t1 = X_offset (signed)
+add	$14, $14, $9		# t6 = Calculated_DX = Calculated_DX + X_offset
+bgez	$14, have_DISPLAY1_write_7		# Is the result greater or equal to zero?
 nop
-move	$t6, $zero		# t6 = Calculated_DX = 0
+move	$14, $zero		# t6 = Calculated_DX = 0
 have_DISPLAY1_write_7:
-andi	$t6,$t6,0x0FFF
+andi	$14,$14,0x0FFF
 
-or	$v0,$v0,$t6			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DX)
+or	$v0,$v0,$14			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DX)
 
 # ----- VERTICAL FIELDS -------
 # .------.-------.------------.---------------------------------------.-------.
@@ -870,105 +870,105 @@ or	$v0,$v0,$t6			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DX)
 # |------+-------+------------+---------------------------------------+-------+
 # | MAGV | 28:27 | int 0: 2:0 | magnification in vertical direction   | 0x3   |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl	$t0,$a1,27
-andi	$t0,$t0,0x03
-addi	$t0,$t0,1		# t0= Source_Height_Scale = Source_MAGV + 1
+dsrl	$8,$a1,27
+andi	$8,$8,0x03
+addi	$8,$8,1		# t0= Source_Height_Scale = Source_MAGV + 1
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DH   | 54:44 | int 0:11:0 | display area height - 1 (pixel units) | 0x7FF |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl32	$t1,$a1,12
-andi	$t1,$t1,0x07FF
-addi	$t1,$t1,1		# Source_Height = Source_DH + 1
-divu	$zero,$t1,$t0	# LO = Source_Pixels_Height = Source_Height / Source_Height_Scale
-dsrl32	$t0,$v1,12
-andi	$t5,$t0,0x07FF
-mflo	$t4				# t4 = LO = Source_Pixels_Height
-addi	$t6,$t5,1		# t6 = Target_Height = Target_DH + 1
+dsrl32	$9,$a1,12
+andi	$9,$9,0x07FF
+addi	$9,$9,1		# Source_Height = Source_DH + 1
+divu	$zero,$9,$8	# LO = Source_Pixels_Height = Source_Height / Source_Height_Scale
+dsrl32	$8,$v1,12
+andi	$13,$8,0x07FF
+mflo	$12				# t4 = LO = Source_Pixels_Height
+addi	$14,$13,1		# t6 = Target_Height = Target_DH + 1
 nop
-divu	$zero,$t6,$t4	# LO = Target_Height_Scale = Target_Height / Source_Pixels_Height
+divu	$zero,$14,$12	# LO = Target_Height_Scale = Target_Height / Source_Pixels_Height
 nop
 nop
-mflo	$t0				# t0 = LO = Target_Height_Scale
-bne	$t0,$zero,have_DISPLAY1_write_8		# in case of (!Target_Height_Scale)
+mflo	$8				# t0 = LO = Target_Height_Scale
+bne	$8,$zero,have_DISPLAY1_write_8		# in case of (!Target_Height_Scale)
 nop						# {
-or	$t7,$zero,$t5		# t7 = Target_DH = Target_Height - 1
-sub	$t0,$t6,$t4			# t0 = Target_Height - Source_Pixels_Height
-li	$t4,0				# t4 = Target_MAGV = 0
+or	$15,$zero,$13		# t7 = Target_DH = Target_Height - 1
+sub	$8,$14,$12			# t0 = Target_Height - Source_Pixels_Height
+li	$12,0				# t4 = Target_MAGV = 0
 beq	$zero,$zero,have_DISPLAY1_write_10		# }
 nop						# otherwise
 						# Target_Height_Scale nonzero
 
 have_DISPLAY1_write_8:						# {
-addi	$t1,$t0,-4		# t1 = Target_Height_Scale - 4
-bgtzl	$t1,have_DISPLAY1_write_9			# in case of (Target_Height_Scale > 0)
-or	$t0,$zero,4			# 	t0 = Target_Height_Scale = 4;
+addi	$9,$8,-4		# t1 = Target_Height_Scale - 4
+bgtzl	$9,have_DISPLAY1_write_9			# in case of (Target_Height_Scale > 0)
+or	$8,$zero,4			# 	t0 = Target_Height_Scale = 4;
 
 have_DISPLAY1_write_9:
-mult	$t4,$t0			# LO = Calculated_Height = (Target_MAGV * Target_Height_Scale)
+mult	$12,$8			# LO = Calculated_Height = (Target_MAGV * Target_Height_Scale)
 nop
 nop
-mflo	$t1				# t1 = LO = Calculated_Height
-addi	$t7,$t1,-1		# t7 = Calculated_DH = Calculated_Height - 1
-addi	$t4,$t0,-1		# t4 = Calculated_MAGV = Target_Height_Scale - 1
-sub	$t0,$t5,$t7			# t0 = Target_DH - Calculated_DH
+mflo	$9				# t1 = LO = Calculated_Height
+addi	$15,$9,-1		# t7 = Calculated_DH = Calculated_Height - 1
+addi	$12,$8,-1		# t4 = Calculated_MAGV = Target_Height_Scale - 1
+sub	$8,$13,$15			# t0 = Target_DH - Calculated_DH
 
 have_DISPLAY1_write_10:						# }
-dsra $t0,$t0,1			# t0 = t0 / 2 = Half_Excess_Height (can be negative)
+dsra $8,$8,1			# t0 = t0 / 2 = Half_Excess_Height (can be negative)
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DY   | 22:12 | int 0:11:0 | y pos in display area (raster units)  | 0x7FF |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl	$t1,$v1,12
-andi	$t1,$t1,0x07FF	# t1 = Target_DY
-add	$t6,$t0,$t1			# t6 = Calculated_DY = Target_DY + Half_Excess_Height
-bltzl	$t6,have_DISPLAY1_write_11			# in case of (Calculated_DY < 0)
-and	$t6,$t6,$zero		#	Calculated_DY = 0;
+dsrl	$9,$v1,12
+andi	$9,$9,0x07FF	# t1 = Target_DY
+add	$14,$8,$9			# t6 = Calculated_DY = Target_DY + Half_Excess_Height
+bltzl	$14,have_DISPLAY1_write_11			# in case of (Calculated_DY < 0)
+and	$14,$14,$zero		#	Calculated_DY = 0;
 
 have_DISPLAY1_write_11:
-sub	$t0,$t1,$t6			# t0 = Target_DY - Calculated_DY
-bgtzl	$t0,have_DISPLAY1_write_12			# in case of (Target_DY > Calculated_DY)
-add	$t7,$t7,$t0			# 	t7 = Calculated_DH = Calculated_DH + Target_DY - Calculated_DY # Target DH adjusted
+sub	$8,$9,$14			# t0 = Target_DY - Calculated_DY
+bgtzl	$8,have_DISPLAY1_write_12			# in case of (Target_DY > Calculated_DY)
+add	$15,$15,$8			# 	t7 = Calculated_DH = Calculated_DH + Target_DY - Calculated_DY # Target DH adjusted
 
 have_DISPLAY1_write_12:
-lb	$t0, %lo(DOUBLE_HEIGHT_adaptation)($a2)	# in case of  doubled height not needed
-beq	$t0,$zero,have_DISPLAY1_write_13							# 	Calculation is complete
+lb	$8, %lo(DOUBLE_HEIGHT_adaptation)($a2)	# in case of  doubled height not needed
+beq	$8,$zero,have_DISPLAY1_write_13							# 	Calculation is complete
 
-ld	$t0, %lo(Target_SMODE2)($a2)
-andi	$t0,$t0,1							# in case of Target_SMODE2.INT = 1 (Interlace Mode)
-bne	$t0,$zero,have_DISPLAY1_write_13							# 	Calculation is complete
+ld	$8, %lo(Target_SMODE2)($a2)
+andi	$8,$8,1							# in case of Target_SMODE2.INT = 1 (Interlace Mode)
+bne	$8,$zero,have_DISPLAY1_write_13							# 	Calculation is complete
 nop
-beql	$t4,$zero,have_DISPLAY1_write_13	# in case of Calculated_MAGV = 0
-addi	$t4,$t4,1		# 	go use Calculated_MAGV = Calculated_MAGV + 1
-addi	$t4,$t4,2		# Calculated_MAGV = Calculated_MAGV + 2 (Because scale was 2 or larger)
-addi	$t0,$t4,-4		# Compare Calculated_MAGV with 4 (too large ?)
-bgezl	$t0,have_DISPLAY1_write_13			# in case of  Calculated_MAGV too large
-ori	$t4,$zero,3			# 	go use Calculated_MAGV = 3
+beql	$12,$zero,have_DISPLAY1_write_13	# in case of Calculated_MAGV = 0
+addi	$12,$12,1		# 	go use Calculated_MAGV = Calculated_MAGV + 1
+addi	$12,$12,2		# Calculated_MAGV = Calculated_MAGV + 2 (Because scale was 2 or larger)
+addi	$8,$12,-4		# Compare Calculated_MAGV with 4 (too large ?)
+bgezl	$8,have_DISPLAY1_write_13			# in case of  Calculated_MAGV too large
+ori	$12,$zero,3			# 	go use Calculated_MAGV = 3
 
 have_DISPLAY1_write_13:
-andi	$t7,$t7,0x07FF
-andi	$t4,$t4,0x0003
-andi	$t6,$t6,0x07FF
-dsll32	$t0,$t7,12
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DH)
-dsll	$t0,$t4,27
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_MAGV)
+andi	$15,$15,0x07FF
+andi	$12,$12,0x0003
+andi	$14,$14,0x07FF
+dsll32	$8,$15,12
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DH)
+dsll	$8,$12,27
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_MAGV)
 
-la	$t0, Y_offset
-lw	$t1, 0($t0)			# t1 = Y_offset (signed)
-add	$t6, $t6, $t1		# t6 = Calculated_DY = Calculated_DY + Y_offset
-bgez	$t6, have_DISPLAY1_write_14		# Is the result greater or equal to zero?
+la	$8, Y_offset
+lw	$9, 0($8)			# t1 = Y_offset (signed)
+add	$14, $14, $9		# t6 = Calculated_DY = Calculated_DY + Y_offset
+bgez	$14, have_DISPLAY1_write_14		# Is the result greater or equal to zero?
 nop
-move	$t6, $zero
+move	$14, $zero
 have_DISPLAY1_write_14:
-andi	$t6,$t6,0x07FF
+andi	$14,$14,0x07FF
 
-dsll	$t0,$t6,12
-or	$v0,$v0,$t0        # v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DY)
+dsll	$8,$14,12
+or	$v0,$v0,$8        # v0 = Adapted_DISPLAY1 = (Adapted_DISPLAY1) OR (Calculated_DY)
 
 # ------------------------------------------------------------------------------------------------------
 
@@ -1021,88 +1021,88 @@ li	$v0,0						# preclear v0 as result DISPLAY1 accumulator
 # |------+-------+------------+---------------------------------------+-------+
 # | MAGH | 26:23 | int 0: 4:0 | magnification in horizontal direction | 0xF   |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl	$t0,$a1,23
-andi	$t0,$t0,0x0F
-addi	$t0,$t0,1		# t0 = Source_Width_Scale = Source_MAGH + 1
+dsrl	$8,$a1,23
+andi	$8,$8,0x0F
+addi	$8,$8,1		# t0 = Source_Width_Scale = Source_MAGH + 1
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DW   | 43:32 | int 0:12:0 | display area width - 1 (VCK units)    | 0xFFF |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl32	$t1,$a1,0
-andi	$t1,$t1,0x0FFF
-addi	$t1,$t1,1		# t1 = Source_Width = Source_DW + 1
-divu	$zero,$t1,$t0	# LO = Source_Pixels_Width = Source_Width / Source_Width_Scale
-dsrl32	$t0,$v1,0
-andi	$t5,$t0,0x0FFF
-mflo	$t4				# t4 = LO = Source_Pixels_Width
-addi	$t6,$t5,1		# t6 = Target_Width = Target_DW + 1
+dsrl32	$9,$a1,0
+andi	$9,$9,0x0FFF
+addi	$9,$9,1		# t1 = Source_Width = Source_DW + 1
+divu	$zero,$9,$8	# LO = Source_Pixels_Width = Source_Width / Source_Width_Scale
+dsrl32	$8,$v1,0
+andi	$13,$8,0x0FFF
+mflo	$12				# t4 = LO = Source_Pixels_Width
+addi	$14,$13,1		# t6 = Target_Width = Target_DW + 1
 nop
-divu	$zero,$t6,$t4	# LO = Target_Width_Scale = Target_Width / Source_Pixels_Width
+divu	$zero,$14,$12	# LO = Target_Width_Scale = Target_Width / Source_Pixels_Width
 nop
 nop
-mflo	$t0				# t0 = LO = Target_Width_Scale
-bne	$t0,$zero,have_DISPLAY2_write_2		# in case of (!Target_Width_Scale)
+mflo	$8				# t0 = LO = Target_Width_Scale
+bne	$8,$zero,have_DISPLAY2_write_2		# in case of (!Target_Width_Scale)
 nop						# {
-or	$t7,$zero,$t5		# t7 = Target_DW = Target_Width - 1
-sub	$t0,$t6,$t4			# t0 = Target_Width - Source_Pixels_Width
-li	$t4,0				# t4 = Target_MAGH = 0
+or	$15,$zero,$13		# t7 = Target_DW = Target_Width - 1
+sub	$8,$14,$12			# t0 = Target_Width - Source_Pixels_Width
+li	$12,0				# t4 = Target_MAGH = 0
 beq	$zero,$zero,have_DISPLAY2_write_4		# }
 nop						# otherwise
 						# Target_Width_Scale nonzero
 
 have_DISPLAY2_write_2:                     # {
-addi	$t1,$t0,-16		# t1 = Target_Width_Scale - 16
-bgtzl	$t1,have_DISPLAY2_write_3			# in case of (Target_Width_Scale > 0)
-or	$t0,$zero,16		# 	t0 = Target_Width_Scale = 16;
+addi	$9,$8,-16		# t1 = Target_Width_Scale - 16
+bgtzl	$9,have_DISPLAY2_write_3			# in case of (Target_Width_Scale > 0)
+or	$8,$zero,16		# 	t0 = Target_Width_Scale = 16;
 
 have_DISPLAY2_write_3:
-mult	$t4,$t0			# LO = Calculated_Width = (Target_MAGH * Target_Width_Scale)
+mult	$12,$8			# LO = Calculated_Width = (Target_MAGH * Target_Width_Scale)
 nop
 nop
-mflo	$t1				# t1 = LO = Calculated_Width
-addi	$t7,$t1,-1		# t7 = Calculated_DW = Calculated_Width - 1
-addi	$t4,$t0,-1		# t4 = Calculated_MAGH = Target_Width_Scale - 1
-sub	$t0,$t5,$t7			# t0 = Target_DW - Calculated_DW
+mflo	$9				# t1 = LO = Calculated_Width
+addi	$15,$9,-1		# t7 = Calculated_DW = Calculated_Width - 1
+addi	$12,$8,-1		# t4 = Calculated_MAGH = Target_Width_Scale - 1
+sub	$8,$13,$15			# t0 = Target_DW - Calculated_DW
 
 have_DISPLAY2_write_4:                     # }
-dsra $t0,$t0,1			# t0 = t0 / 2 = Half_Excess_Width (can be negative)
+dsra $8,$8,1			# t0 = t0 / 2 = Half_Excess_Width (can be negative)
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DX   | 11:0  | int 0:12:0 | x pos in display area (VCK units)     | 0xFFF |
 # '------^-------^------------^---------------------------------------^-------^
-andi	$t1,$v1,0x0FFF	# t1 = Target_DX
-add	$t6,$t0,$t1			# t6 = Calculated_DX = Target_DX + Half_Excess_Width
-bltzl	$t6,have_DISPLAY2_write_5			# in case of (Calculated_DX < 0)
-and	$t6,$t6,$zero		# 	Calculated_DX = 0;
+andi	$9,$v1,0x0FFF	# t1 = Target_DX
+add	$14,$8,$9			# t6 = Calculated_DX = Target_DX + Half_Excess_Width
+bltzl	$14,have_DISPLAY2_write_5			# in case of (Calculated_DX < 0)
+and	$14,$14,$zero		# 	Calculated_DX = 0;
 
 have_DISPLAY2_write_5:
-sub	$t0,$t1,$t6			# t0 = Target_DX - Calculated_DX
-bgtzl	$t0,have_DISPLAY2_write_6			# in case of (Target_DX > Calculated_DX)
-add	$t7,$t7,$t0			# 	t7 = Calculated_DW = Calculated_DW + Target_DX - Calculated_DX  # Target DW adjusted
+sub	$8,$9,$14			# t0 = Target_DX - Calculated_DX
+bgtzl	$8,have_DISPLAY2_write_6			# in case of (Target_DX > Calculated_DX)
+add	$15,$15,$8			# 	t7 = Calculated_DW = Calculated_DW + Target_DX - Calculated_DX  # Target DW adjusted
 
 have_DISPLAY2_write_6:
-andi	$t7,$t7,0x0FFF
-andi	$t4,$t4,0x000F
-andi	$t6,$t6,0x0FFF
-dsll32	$t0,$t7,0		# t0 = Calculated_DW
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DW)
-dsll	$t0,$t4,23
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_MAGH)
+andi	$15,$15,0x0FFF
+andi	$12,$12,0x000F
+andi	$14,$14,0x0FFF
+dsll32	$8,$15,0		# t0 = Calculated_DW
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DW)
+dsll	$8,$12,23
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_MAGH)
 
-la	$t0, X_offset
-lw	$t1, 0($t0)			# t1 = X_offset (signed)
-add	$t6, $t6, $t1		# t6 = Calculated_DX = Calculated_DX + X_offset
-bgez	$t6, have_DISPLAY2_write_7		# Is the result greater or equal to zero?
+la	$8, X_offset
+lw	$9, 0($8)			# t1 = X_offset (signed)
+add	$14, $14, $9		# t6 = Calculated_DX = Calculated_DX + X_offset
+bgez	$14, have_DISPLAY2_write_7		# Is the result greater or equal to zero?
 nop
-move	$t6, $zero		# t6 = Calculated_DX = 0
+move	$14, $zero		# t6 = Calculated_DX = 0
 have_DISPLAY2_write_7:
-andi	$t6,$t6,0x0FFF
+andi	$14,$14,0x0FFF
 
-or	$v0,$v0,$t6			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DX)
+or	$v0,$v0,$14			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DX)
 
 # ----- VERTICAL FIELDS -------
 # .------.-------.------------.---------------------------------------.-------.
@@ -1111,105 +1111,105 @@ or	$v0,$v0,$t6			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DX)
 # |------+-------+------------+---------------------------------------+-------+
 # | MAGV | 28:27 | int 0: 2:0 | magnification in vertical direction   | 0x3   |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl	$t0,$a1,27
-andi	$t0,$t0,0x03
-addi	$t0,$t0,1		# t0= Source_Height_Scale = Source_MAGV + 1
+dsrl	$8,$a1,27
+andi	$8,$8,0x03
+addi	$8,$8,1		# t0= Source_Height_Scale = Source_MAGV + 1
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DH   | 54:44 | int 0:11:0 | display area height - 1 (pixel units) | 0x7FF |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl32	$t1,$a1,12
-andi	$t1,$t1,0x07FF
-addi	$t1,$t1,1		# Source_Height = Source_DH + 1
-divu	$zero,$t1,$t0	# LO = Source_Pixels_Height = Source_Height / Source_Height_Scale
-dsrl32	$t0,$v1,12
-andi	$t5,$t0,0x07FF
-mflo	$t4				# t4 = LO = Source_Pixels_Height
-addi	$t6,$t5,1		# t6 = Target_Height = Target_DH + 1
+dsrl32	$9,$a1,12
+andi	$9,$9,0x07FF
+addi	$9,$9,1		# Source_Height = Source_DH + 1
+divu	$zero,$9,$8	# LO = Source_Pixels_Height = Source_Height / Source_Height_Scale
+dsrl32	$8,$v1,12
+andi	$13,$8,0x07FF
+mflo	$12				# t4 = LO = Source_Pixels_Height
+addi	$14,$13,1		# t6 = Target_Height = Target_DH + 1
 nop
-divu	$zero,$t6,$t4	# LO = Target_Height_Scale = Target_Height / Source_Pixels_Height
+divu	$zero,$14,$12	# LO = Target_Height_Scale = Target_Height / Source_Pixels_Height
 nop
 nop
-mflo	$t0				# t0 = LO = Target_Height_Scale
-bne	$t0,$zero,have_DISPLAY2_write_8		# in case of (!Target_Height_Scale)
+mflo	$8				# t0 = LO = Target_Height_Scale
+bne	$8,$zero,have_DISPLAY2_write_8		# in case of (!Target_Height_Scale)
 nop						# {
-or	$t7,$zero,$t5		# t7 = Target_DH = Target_Height - 1
-sub	$t0,$t6,$t4			# t0 = Target_Height - Source_Pixels_Height
-li	$t4,0				# t4 = Target_MAGV = 0
+or	$15,$zero,$13		# t7 = Target_DH = Target_Height - 1
+sub	$8,$14,$12			# t0 = Target_Height - Source_Pixels_Height
+li	$12,0				# t4 = Target_MAGV = 0
 beq	$zero,$zero,have_DISPLAY2_write_10		# }
 nop						# otherwise
 						# Target_Height_Scale nonzero
 
 have_DISPLAY2_write_8:						# {
-addi	$t1,$t0,-4		# t1 = Target_Height_Scale - 4
-bgtzl	$t1,have_DISPLAY2_write_9			# in case of (Target_Height_Scale > 0)
-or	$t0,$zero,4			# 	t0 = Target_Height_Scale = 4;
+addi	$9,$8,-4		# t1 = Target_Height_Scale - 4
+bgtzl	$9,have_DISPLAY2_write_9			# in case of (Target_Height_Scale > 0)
+or	$8,$zero,4			# 	t0 = Target_Height_Scale = 4;
 
 have_DISPLAY2_write_9:
-mult	$t4,$t0			# LO = Calculated_Height = (Target_MAGV * Target_Height_Scale)
+mult	$12,$8			# LO = Calculated_Height = (Target_MAGV * Target_Height_Scale)
 nop
 nop
-mflo	$t1				# t1 = LO = Calculated_Height
-addi	$t7,$t1,-1		# t7 = Calculated_DH = Calculated_Height - 1
-addi	$t4,$t0,-1		# t4 = Calculated_MAGV = Target_Height_Scale - 1
-sub	$t0,$t5,$t7			# t0 = Target_DH - Calculated_DH
+mflo	$9				# t1 = LO = Calculated_Height
+addi	$15,$9,-1		# t7 = Calculated_DH = Calculated_Height - 1
+addi	$12,$8,-1		# t4 = Calculated_MAGV = Target_Height_Scale - 1
+sub	$8,$13,$15			# t0 = Target_DH - Calculated_DH
 
 have_DISPLAY2_write_10:						# }
-dsra $t0,$t0,1			# t0 = t0 / 2 = Half_Excess_Height (can be negative)
+dsra $8,$8,1			# t0 = t0 / 2 = Half_Excess_Height (can be negative)
 # .------.-------.------------.---------------------------------------.-------.
 # | Name | Pos.  | Format     | Contents                              | Mask  |
 # |      |       |            |                                       |       |
 # |------+-------+------------+---------------------------------------+-------+
 # | DY   | 22:12 | int 0:11:0 | y pos in display area (raster units)  | 0x7FF |
 # '------^-------^------------^---------------------------------------^-------^
-dsrl	$t1,$v1,12
-andi	$t1,$t1,0x07FF	# t1 = Target_DY
-add	$t6,$t0,$t1			# t6 = Calculated_DY = Target_DY + Half_Excess_Height
-bltzl	$t6,have_DISPLAY2_write_11			# in case of (Calculated_DY < 0)
-and	$t6,$t6,$zero		#	Calculated_DY = 0;
+dsrl	$9,$v1,12
+andi	$9,$9,0x07FF	# t1 = Target_DY
+add	$14,$8,$9			# t6 = Calculated_DY = Target_DY + Half_Excess_Height
+bltzl	$14,have_DISPLAY2_write_11			# in case of (Calculated_DY < 0)
+and	$14,$14,$zero		#	Calculated_DY = 0;
 
 have_DISPLAY2_write_11:
-sub	$t0,$t1,$t6			# t0 = Target_DY - Calculated_DY
-bgtzl	$t0,have_DISPLAY2_write_12			# in case of (Target_DY > Calculated_DY)
-add	$t7,$t7,$t0			# 	t7 = Calculated_DH = Calculated_DH + Target_DY - Calculated_DY # Target DH adjusted
+sub	$8,$9,$14			# t0 = Target_DY - Calculated_DY
+bgtzl	$8,have_DISPLAY2_write_12			# in case of (Target_DY > Calculated_DY)
+add	$15,$15,$8			# 	t7 = Calculated_DH = Calculated_DH + Target_DY - Calculated_DY # Target DH adjusted
 
 have_DISPLAY2_write_12:
-lb	$t0, %lo(DOUBLE_HEIGHT_adaptation)($a2)	# in case of  doubled height not needed
-beq	$t0,$zero,have_DISPLAY2_write_13							# 	Calculation is complete
+lb	$8, %lo(DOUBLE_HEIGHT_adaptation)($a2)	# in case of  doubled height not needed
+beq	$8,$zero,have_DISPLAY2_write_13							# 	Calculation is complete
 
-ld	$t0, %lo(Target_SMODE2)($a2)
-andi	$t0,$t0,1							# in case of Target_SMODE2.INT = 1 (Interlace Mode)
-bne	$t0,$zero,have_DISPLAY2_write_13							# 	Calculation is complete
+ld	$8, %lo(Target_SMODE2)($a2)
+andi	$8,$8,1							# in case of Target_SMODE2.INT = 1 (Interlace Mode)
+bne	$8,$zero,have_DISPLAY2_write_13							# 	Calculation is complete
 nop
-beql	$t4,$zero,have_DISPLAY2_write_13	# in case of Calculated_MAGV = 0
-addi	$t4,$t4,1		# 	go use Calculated_MAGV = Calculated_MAGV + 1
-addi	$t4,$t4,2		# Calculated_MAGV = Calculated_MAGV + 2 (Because scale was 2 or larger)
-addi	$t0,$t4,-4		# Compare Calculated_MAGV with 4 (too large ?)
-bgezl	$t0,have_DISPLAY2_write_13			# in case of  Calculated_MAGV too large
-ori	$t4,$zero,3			# 	go use Calculated_MAGV = 3
+beql	$12,$zero,have_DISPLAY2_write_13	# in case of Calculated_MAGV = 0
+addi	$12,$12,1		# 	go use Calculated_MAGV = Calculated_MAGV + 1
+addi	$12,$12,2		# Calculated_MAGV = Calculated_MAGV + 2 (Because scale was 2 or larger)
+addi	$8,$12,-4		# Compare Calculated_MAGV with 4 (too large ?)
+bgezl	$8,have_DISPLAY2_write_13			# in case of  Calculated_MAGV too large
+ori	$12,$zero,3			# 	go use Calculated_MAGV = 3
 
 have_DISPLAY2_write_13:
-andi	$t7,$t7,0x07FF
-andi	$t4,$t4,0x0003
-andi	$t6,$t6,0x07FF
-dsll32	$t0,$t7,12
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DH)
-dsll	$t0,$t4,27
-or	$v0,$v0,$t0			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_MAGV)
+andi	$15,$15,0x07FF
+andi	$12,$12,0x0003
+andi	$14,$14,0x07FF
+dsll32	$8,$15,12
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DH)
+dsll	$8,$12,27
+or	$v0,$v0,$8			# v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_MAGV)
 
-la	$t0, Y_offset
-lw	$t1, 0($t0)			# t1 = Y_offset (signed)
-add	$t6, $t6, $t1		# t6 = Calculated_DY = Calculated_DY + Y_offset
-bgez	$t6, have_DISPLAY2_write_14		# Is the result greater or equal to zero?
+la	$8, Y_offset
+lw	$9, 0($8)			# t1 = Y_offset (signed)
+add	$14, $14, $9		# t6 = Calculated_DY = Calculated_DY + Y_offset
+bgez	$14, have_DISPLAY2_write_14		# Is the result greater or equal to zero?
 nop
-move	$t6, $zero
+move	$14, $zero
 have_DISPLAY2_write_14:
-andi	$t6,$t6,0x07FF
+andi	$14,$14,0x07FF
 
-dsll	$t0,$t6,12
-or	$v0,$v0,$t0        # v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DY)
+dsll	$8,$14,12
+or	$v0,$v0,$8        # v0 = Adapted_DISPLAY2 = (Adapted_DISPLAY2) OR (Calculated_DY)
 
 # ------------------------------------------------------------------------------------------------------
 
@@ -1230,8 +1230,8 @@ sd	$v0,0($a3)					# after storing GS_DISPLAY2
 
 exit_GSHandler_complex:
 
-#li	$t0, 0xFFFFFF 					# White
-#sd	$t0, %lo(GS_BGCOLOUR)($a0)		# Change BGCOLOR (for debugging purposes)
+#li	$8, 0xFFFFFF 					# White
+#sd	$8, %lo(GS_BGCOLOUR)($a0)		# Change BGCOLOR (for debugging purposes)
 
 #  ----- Here we restore some registers, used for complex calculations for DISPLAY1 and DISPLAY2
 lq	$10, 0xA0($a2)					# t2
@@ -1279,12 +1279,12 @@ srl	$k1,$k0,26	# k1 = aligned for opcode (range 0x00-0x3F)
 andi	$k1,$k1,0x3F	# k1 = pure opcode number
 sll	$k1,$k1,2	# k1 = op_num*2 (offset for jump table)
 
-la	$t1, BD_t1	# t1 -> BD_t1
-addu	$k1,$k1,$t1	# k1 -> active entry in BD_t1
-lw	$t0,0($k1)	# t0 = opcode handler from BD_t1
-la	$t1, op_t	# t1 -> op_t
+la	$9, BD_t1	# t1 -> BD_t1
+addu	$k1,$k1,$9	# k1 -> active entry in BD_t1
+lw	$8,0($k1)	# t0 = opcode handler from BD_t1
+la	$9, op_t	# t1 -> op_t
 
-jr	$t0		# jump to branch/jump opcode handlers
+jr	$8		# jump to branch/jump opcode handlers
 nop			# with k0=instruction, t1->op_t
 
 # ----------------------------
@@ -1293,35 +1293,35 @@ srl	$k1,$k0,16	# k1 = aligned for sub_opcode (range 0x00-0x1F)
 andi	$k1,$k1,0x3F	# k1 = pure sub_opcode number
 sll	$k1,$k1,2	# k1 = sub_op_num*2 (offset for jump table)
 
-la	$t1, BD_t2	# t1 -> BD_t2
-addu	$k1,$k1,$t1	# k1 -> active entry in BD_t2
-lw	$t0,0($k1)	# t0 = opcode handler from BD_t2
-la	$t1, op_t	# t1 -> op_t
+la	$9, BD_t2	# t1 -> BD_t2
+addu	$k1,$k1,$9	# k1 -> active entry in BD_t2
+lw	$8,0($k1)	# t0 = opcode handler from BD_t2
+la	$9, op_t	# t1 -> op_t
 
-jr	$t0		# jump to branch/jump opcode handlers
+jr	$8		# jump to branch/jump opcode handlers
 nop			# with k0=instruction, t1->op_t
 
 # ----------------------------
 B_com0:			# opcode 0x00 includes both JR and JALR
-li	$t0,0xFC1F07FF	# t0 = bitmask for JALR
-and	$k1,$k0, $t0	# k1 = potential JALR instruction
-li	$t0,9		# t0 = JALR test constant
-beq	$k1,$t0,B_JR_JALR	# in case of  JALR identified, go deal with it
+li	$8,0xFC1F07FF	# t0 = bitmask for JALR
+and	$k1,$k0, $8	# k1 = potential JALR instruction
+li	$8,9		# t0 = JALR test constant
+beq	$k1,$8,B_JR_JALR	# in case of  JALR identified, go deal with it
 nop
-li	$t0,0xFC1FFFFF	# t0 = bitmask for JR
-and	$k1,$k0, $t0	# k1 = potential JR instruction
-li	$t0,8		# t0 = JR test constant
-bne	$k1,$t0,B_skip	# in case of  JR not identified, go skip this code 
+li	$8,0xFC1FFFFF	# t0 = bitmask for JR
+and	$k1,$k0, $8	# k1 = potential JR instruction
+li	$8,8		# t0 = JR test constant
+bne	$k1,$8,B_skip	# in case of  JR not identified, go skip this code 
 nop
 
 B_JR_JALR:		# JR or JALR found, so make register indirect jump
 srl	$k1,$k0, 21	# k1 = aligned for JR/JALR rs register number
 andi	$k1,0x1F	# k1 = register number
-sll	$t1,$k1, 4	# t1 = array index for saved register data
-lui	$t0,(KSEG >> 16)	# t0 -> saved register array
-addu	$t0,$t1		# t0 -> register data of JR/JALR rs register
-lw	$t0,0($t0)	# t0 = jump destination address
-mtc0	$t0,$30		# store t0 in Error Exception Program Counter
+sll	$9,$k1, 4	# t1 = array index for saved register data
+lui	$8,(KSEG >> 16)	# t0 -> saved register array
+addu	$8,$9		# t0 -> register data of JR/JALR rs register
+lw	$8,0($8)	# t0 = jump destination address
+mtc0	$8,$30		# store t0 in Error Exception Program Counter
 #	sync		# ensure COP0 register update before proceeding
 b	GSHandler_Final_Exit
 nop
@@ -1331,10 +1331,10 @@ nop
 B_J:
 B_JAL:
 # Here we have a definite jump with absolute address/4 in instruction
-li	$t0, 0x3FFFFFF	# t0 = bitmask for jump destination bits
-and	$k1, $k0, $t0	# k1 = destination bits (== destination/4)
-sll	$t0, $k1, 2	# t0 = jump destination address
-mtc0	$t0, $30	# store t0 in Error Exception Program Counter
+li	$8, 0x3FFFFFF	# t0 = bitmask for jump destination bits
+and	$k1, $k0, $8	# k1 = destination bits (== destination/4)
+sll	$8, $k1, 2	# t0 = jump destination address
+mtc0	$8, $30	# store t0 in Error Exception Program Counter
 #sync			# ensure COP0 register update before proceeding
 b	GSHandler_Final_Exit
 nop
@@ -1353,13 +1353,13 @@ B_BLEZL:
 B_BGTZL:
 B_taken:
 #  Here we have a 'branch taken' operation with relative offset/4 in instruction
-li	$t0, 0xFFFF	# t0 = bitmask for branch offset bits
-and	$k1, $k0, $t0	# k1 = branch offset bits (== offset/4)
+li	$8, 0xFFFF	# t0 = bitmask for branch offset bits
+and	$k1, $k0, $8	# k1 = branch offset bits (== offset/4)
 sll	$k1, 2		# k1 = branch offset
-mfc0	$t0, $30	# t0 = Error Exception Program Counter
-addiu	$t0, 4		# t0 = ErrorEPC+4 (-> address after branch op)
-addu	$t0, $k1	# t0 = jump destination address
-mtc0	$t0, $30	# store t0 in Error Exception Program Counter
+mfc0	$8, $30	# t0 = Error Exception Program Counter
+addiu	$8, 4		# t0 = ErrorEPC+4 (-> address after branch op)
+addu	$8, $k1	# t0 = jump destination address
+mtc0	$8, $30	# store t0 in Error Exception Program Counter
 #sync			# ensure COP0 register update before proceeding
 b	GSHandler_Final_Exit
 nop
@@ -1369,12 +1369,12 @@ B_BLTZ:
 B_BLTZAL:
 srl	$k1,$k0, 21		# k1 = aligned for rs register number
 andi	$k1,0x1F		# k1 = register number
-sll	$t1,$k1, 4		# t1 = array index for saved register data
-lui	$t0,(KSEG >> 16)	# t0 -> saved register array
-addu	$t0,$t1			# t0 -> register data of rs register
-lq	$t1,0($t0)		# t1 = rs register data
+sll	$9,$k1, 4		# t1 = array index for saved register data
+lui	$8,(KSEG >> 16)	# t0 -> saved register array
+addu	$8,$9			# t0 -> register data of rs register
+lq	$9,0($8)		# t1 = rs register data
 #sync
-bltz	$t1,B_taken
+bltz	$9,B_taken
 nop
 
 B_not_taken:
@@ -1390,12 +1390,12 @@ B_BGEZ:
 B_BGEZAL:
 srl	$k1,$k0, 21		# k1 = aligned for rs register number
 andi	$k1,0x1F		# k1 = register number
-sll	$t1,$k1, 4		# t1 = array index for saved register data
-lui	$t0,(KSEG >> 16)	# t0 -> saved register array
-addu	$t0,$t1			# t0 -> register data of rs register
-lq	$t1,0($t0)		# t1 = rs register data
+sll	$9,$k1, 4		# t1 = array index for saved register data
+lui	$8,(KSEG >> 16)	# t0 -> saved register array
+addu	$8,$9			# t0 -> register data of rs register
+lq	$9,0($8)		# t1 = rs register data
 #sync
-bgez	$t1,B_taken
+bgez	$9,B_taken
 nop
 b	B_not_taken
 nop
@@ -1404,12 +1404,12 @@ nop
 B_BLEZ:
 srl	$k1,$k0, 21					# k1 = aligned for rs register number
 andi	$k1,0x1F							# k1 = register number
-sll	$t1,$k1, 4						# t1 = array index for saved register data
-lui	$t0,(KSEG >> 16)			# t0 -> saved register array
-addu	$t0,$t1							# t0 -> register data of rs register
-lq	$t1,0($t0)						# t1 = rs register data
+sll	$9,$k1, 4						# t1 = array index for saved register data
+lui	$8,(KSEG >> 16)			# t0 -> saved register array
+addu	$8,$9							# t0 -> register data of rs register
+lq	$9,0($8)						# t1 = rs register data
 #sync
-blez	$t1,B_taken
+blez	$9,B_taken
 nop
 b	B_not_taken
 nop
@@ -1418,12 +1418,12 @@ nop
 B_BGTZ:
 srl	$k1,$k0, 21					# k1 = aligned for rs register number
 andi	$k1,0x1F							# k1 = register number
-sll	$t1,$k1, 4						# t1 = array index for saved register data
-lui	$t0,(KSEG >> 16)			# t0 -> saved register array
-addu	$t0,$t1							# t0 -> register data of rs register
-lq	$t1,0($t0)						# t1 = rs register data
+sll	$9,$k1, 4						# t1 = array index for saved register data
+lui	$8,(KSEG >> 16)			# t0 -> saved register array
+addu	$8,$9							# t0 -> register data of rs register
+lq	$9,0($8)						# t1 = rs register data
 #sync
-bgtz	$t1,B_taken
+bgtz	$9,B_taken
 nop
 b	B_not_taken
 nop
@@ -1433,17 +1433,17 @@ B_BEQ:
 srl	$k1,$k0, 21					# k1 = aligned for rs register number
 andi	$k1,0x1F							# k1 = rs register number
 sll	$k1,$k1, 4						# k1 = array index for saved rs register data
-lui	$t0,(KSEG >> 16)			# t0 -> saved register array
-addu	$k1,$t0							# k1 -> register data of rs register
-lq	$t1,0($k1)						# t1 = rs register data
+lui	$8,(KSEG >> 16)			# t0 -> saved register array
+addu	$k1,$8							# k1 -> register data of rs register
+lq	$9,0($k1)						# t1 = rs register data
 #sync
 srl	$k1,$k0, 16					# k1 = aligned for rt register number
 andi	$k1,0x1F							# k1 = rt register number
 sll	$k1,$k1, 4						# k1 = array index for saved rt register data
-addu	$k1,$t0							# k1 -> register data of rt register
-lq	$t0,0($k1)						# t0 = rt register data
+addu	$k1,$8							# k1 -> register data of rt register
+lq	$8,0($k1)						# t0 = rt register data
 #sync
-beq	$t0,$t1,B_taken
+beq	$8,$9,B_taken
 nop
 b	B_not_taken
 nop
@@ -1453,17 +1453,17 @@ B_BNE:
 srl	$k1,$k0, 21					# k1 = aligned for rs register number
 andi	$k1,0x1F							# k1 = rs register number
 sll	$k1,$k1, 4						# k1 = array index for saved rs register data
-lui	$t0,(KSEG >> 16)			# t0 -> saved register array
-addu	$k1,$t0							# k1 -> register data of rs register
-lq	$t1,0($k1)						# t1 = rs register data
+lui	$8,(KSEG >> 16)			# t0 -> saved register array
+addu	$k1,$8							# k1 -> register data of rs register
+lq	$9,0($k1)						# t1 = rs register data
 #sync
 srl	$k1,$k0, 16					# k1 = aligned for rt register number
 andi	$k1,0x1F							# k1 = rt register number
 sll	$k1,$k1, 4						# k1 = array index for saved rt register data
-addu	$k1,$t0							# k1 -> register data of rt register
-lq	$t0,0($k1)						# t0 = rt register data
+addu	$k1,$8							# k1 -> register data of rt register
+lq	$8,0($k1)						# t0 = rt register data
 #sync
-bne	$t0,$t1,B_taken
+bne	$8,$9,B_taken
 nop
 b	B_not_taken
 nop
@@ -1512,43 +1512,43 @@ sw	$a1, %lo(Replacement_Code_Ptr)($a0)	# Store Replacement Code Address
 
 sq	$v0, 0x20($a0)			# v0
 sq	$v1, 0x30($a0)			# v1
-sq	$t0, 0x80($a0)			# t0
-sq	$t1, 0x90($a0)			# t1
-sq	$t2, 0xA0($a0)			# t2
-sq	$t3, 0xB0($a0)			# t3
-sq	$t4, 0xC0($a0)			# t4
-sq	$t5, 0xD0($a0)			# t5
+sq	$8, 0x80($a0)			# t0
+sq	$9, 0x90($a0)			# t1
+sq	$10, 0xA0($a0)			# t2
+sq	$11, 0xB0($a0)			# t3
+sq	$12, 0xC0($a0)			# t4
+sq	$13, 0xD0($a0)			# t5
 
 li	$a0, 0x000D0000			# $a0 = scan start address
 li	$a1, 0x02000000			# $a1 = scan end address
 li	$v0, 0xFFFFFFFF			# $v0 = Ending (Wild Card) Value
-lui	$t5,(KSEG >> 16)		# Base Address
+lui	$13,(KSEG >> 16)		# Base Address
 beqzl	$zero, OnTheFlyPatcher_Start
 nop
 
 OnTheFlyPatcher_OuterLoop:
-or	$a0,$zero,$t4			# $a0 = restore current scan address (from temporary $t4)
+or	$a0,$zero,$12			# $a0 = restore current scan address (from temporary $12)
 addu	$a0, $a0, 4			# increase scan address
-slt	$t0, $a0, $a1			# compare current scan address with end scan address
-beqz	$t0, OnTheFlyPatcher_End		# continue comparison until the end scan address
+slt	$8, $a0, $a1			# compare current scan address with end scan address
+beqz	$8, OnTheFlyPatcher_End		# continue comparison until the end scan address
 nop
 
 OnTheFlyPatcher_Start:
-or	$t4,$zero,$a0			# $t4 = temporary store of current scan address (obtained from $a0)
-lw	$a2, %lo(Pattern_Code_Ptr)($t5)		# Restore Pattern Code Address
-lw	$a3, %lo(Pattern_Mask_Ptr)($t5)		# Restore Pattern Mask Address
+or	$12,$zero,$a0			# $12 = temporary store of current scan address (obtained from $a0)
+lw	$a2, %lo(Pattern_Code_Ptr)($13)		# Restore Pattern Code Address
+lw	$a3, %lo(Pattern_Mask_Ptr)($13)		# Restore Pattern Mask Address
 
 OnTheFlyPatcher_InnerLoop:
-lw	$t0, 0($a0)				# $t0 = current scan value
-lw	$t1, 0($a2)				# $t1 = current pattern value
-lw	$t2, 0($a3)				# $t2 = current pattern mask value
+lw	$8, 0($a0)				# $8 = current scan value
+lw	$9, 0($a2)				# $9 = current pattern value
+lw	$10, 0($a3)				# $10 = current pattern mask value
 
-beq	$v0, $t1, OnTheFlyPatcher_InnerLoop_Exit	# continue inner comparison until matched all whole thing
+beq	$v0, $9, OnTheFlyPatcher_InnerLoop_Exit	# continue inner comparison until matched all whole thing
 nop
 
-and	$v1, $t0, $t2			# $v1 = current scan masked value
-and	$t3, $t1, $t2			# $t3 = current pattern masked value
-bne	$v1, $t3, OnTheFlyPatcher_OuterLoop	# stop inner comparison in case of the [current scan masked value] not be equal to the [current pattern masked value]
+and	$v1, $8, $10			# $v1 = current scan masked value
+and	$11, $9, $10			# $11 = current pattern masked value
+bne	$v1, $11, OnTheFlyPatcher_OuterLoop	# stop inner comparison in case of the [current scan masked value] not be equal to the [current pattern masked value]
 nop
 
 addu	$a0, $a0, 4					# increase scan address
@@ -1561,8 +1561,8 @@ OnTheFlyPatcher_InnerLoop_Exit:
 
 # PATCH THE ORIGINAL CODE
 
-or	$a0,$zero,$t4					# $a0 = restore current scan address (from temporary $t4) = target address
-lw	$a1, %lo(Replacement_Code_Ptr)($t5)	# Restore Replacement Code Address
+or	$a0,$zero,$12					# $a0 = restore current scan address (from temporary $12) = target address
+lw	$a1, %lo(Replacement_Code_Ptr)($13)	# Restore Replacement Code Address
 
 OnTheFlyPatcher_Looping:
 lw     $v1, 0($a1)					# $v1 = current replacement code value
@@ -1579,12 +1579,12 @@ nop
 OnTheFlyPatcher_End:
 
 lui	$a0,(KSEG >> 16)		# Base Address
-lq	$t5, 0xD0($a0)			# t5
-lq	$t4, 0xC0($a0)			# t4
-lq	$t3, 0xB0($a0)			# t3
-lq	$t2, 0xA0($a0)			# t2
-lq	$t1, 0x90($a0)			# t1
-lq	$t0, 0x80($a0)			# t0
+lq	$13, 0xD0($a0)			# t5
+lq	$12, 0xC0($a0)			# t4
+lq	$11, 0xB0($a0)			# t3
+lq	$10, 0xA0($a0)			# t2
+lq	$9, 0x90($a0)			# t1
+lq	$8, 0x80($a0)			# t0
 lq	$v1, 0x30($a0)			# v1
 lq	$v0, 0x20($a0)			# v0
 

@@ -19,7 +19,7 @@ EE_INCS += -I$(PS2SDK)/ports/include
 EE_INCS += -I$(GSKIT)/include -I$(GSKIT)/ee/dma/include -I$(GSKIT)/ee/gs/include -I$(GSKIT)/ee/toolkit/include
 EE_INCS += -I.
 
-EE_CFLAGS  += -D_EE -O2 -G0 -Wall $(EE_INCS)
+EE_CFLAGS  += -D_EE -DNEWLIB_PORT_AWARE -O2 -G0 -Wall $(EE_INCS)
 EE_ASFLAGS += -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I.
 
 EE_LIBS = -lmc -lpad -lfileXio -lpatches -ldebug -lc -lkernel
@@ -73,6 +73,17 @@ fakehost.s:
 loader.s:
 	$(MAKE) -C loader
 	bin2s loader/loader.elf loader.s loader_elf
+
+
+# Generated IRX stubs (bin2s)
+iomanx.o: iomanx.s
+filexio.o: filexio.s
+ps2fs.o: ps2fs.s
+fakehost.o: fakehost.s
+loader.o: loader.s
+
+%.o: %.s
+	$(EE_CC) $(EE_CFLAGS) -c $< -o $@
 
 include $(PS2SDK)/samples/Makefile.pref
 # Do NOT include Makefile.eeglobal - we define our own rules above

@@ -30,6 +30,7 @@
 #include "kernel.h"
 #include "sifrpc.h"
 #include "loadfile.h"
+#define NEWLIB_PORT_AWARE
 #include "fileio.h"
 #include "iopcontrol.h"
 #include "stdarg.h"

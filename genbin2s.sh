@@ -1,4 +1,4 @@
-#!/bin/sh
+#!/usr/bin/env sh
 # genbin2s.sh <input.bin> <output.s> <symbol_name>
 # Replacement for bin2s when the tool is missing from PATH
 

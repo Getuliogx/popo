@@ -59,7 +59,7 @@ clean:
 rebuild: clean all
 
 # bin2s helper: use system bin2s if available, otherwise our script
-BIN2S = $(shell command -v bin2s 2>/dev/null || command -v $(PS2DEV)/bin/bin2s 2>/dev/null || command -v $(PS2SDK)/bin/bin2s 2>/dev/null || echo ./genbin2s.sh)
+BIN2S = $(shell command -v bin2s 2>/dev/null || command -v $(PS2DEV)/bin/bin2s 2>/dev/null || command -v $(PS2SDK)/bin/bin2s 2>/dev/null || echo "sh genbin2s.sh")
 
 iomanx.s:
 	$(BIN2S) $(PS2SDK)/iop/irx/iomanX.irx iomanx.s iomanx_irx

@@ -10,6 +10,10 @@
 #include <ee_cop0_defs.h>
 #include <syscallnr.h>
 
+/* Required for modern PS2SDK / binutils (register name ABI) */
+#define ABI_EABI64
+#include "as_reg_compat.h"
+
 # -----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 
 # GS Registers

@@ -1,7 +1,6 @@
 // Diagnostic "stage colors": paint the whole TV with a solid color so you can
 // see how far the exit/launch sequence got before it hung.
-// Enabled with -DGSM_DEBUG_STAGES (Makefile: DEBUG_STAGES=1, the default for now;
-// build with DEBUG_STAGES=0 to compile it out).
+// Enabled with -DGSM_DEBUG_STAGES (Makefile: "make DEBUG_STAGES=1"; OFF by default).
 //
 // Color value is 0xBBGGRR written to the GS BGCOLOR register.
 #ifndef DBGSTAGE_H

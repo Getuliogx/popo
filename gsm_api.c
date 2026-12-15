@@ -73,6 +73,10 @@
 
 // Prototypes for External Functions
 #define _GSM_ENGINE_ __attribute__((section(".gsm_engine")))		// Resident section
+// Resident-section FUNCTIONS must never be inlined or cloned by the (modern) compiler:
+// they contain hand-written asm (syscall return, kernel-mode switching) that is only
+// correct as a real out-of-line function.
+#define _GSM_FUNC_ __attribute__((section(".gsm_engine"), noinline, noclone))
 
 extern void *Old_SetGsCrt _GSM_ENGINE_;
 
@@ -257,7 +261,7 @@ struct gsm_settings *GSM = NULL;
 #define DI2	DIntr
 #define EI2	EIntr
 
-_GSM_ENGINE_ int ee_kmode_enter2() {
+_GSM_FUNC_ int ee_kmode_enter2() {
 	u32 status, mask;
 
 	__asm__ volatile (
@@ -268,12 +272,12 @@ _GSM_ENGINE_ int ee_kmode_enter2() {
 		"and\t%0, %1\n\t"		\
 		"mtc0\t%0, $12\n\t"		\
 		"sync.p\n\t"
-		".set\tpop\n\t" : "=r" (status), "=r" (mask));
+		".set\tpop\n\t" : "=r" (status), "=r" (mask) : : "memory");
 
 	return status;
 }
 
-_GSM_ENGINE_ int ee_kmode_exit2() {
+_GSM_FUNC_ int ee_kmode_exit2() {
 	int status;
 
 	__asm__ volatile (
@@ -283,29 +287,28 @@ _GSM_ENGINE_ int ee_kmode_exit2() {
 		"ori\t%0, 0x10\n\t"		\
 		"mtc0\t%0, $12\n\t"		\
 		"sync.p\n\t" \
-		".set\tpop\n\t" : "=r" (status));
+		".set\tpop\n\t" : "=r" (status) : : "memory");
 
 	return status;
 }
 
-_GSM_ENGINE_ void SetSyscall2(int number, void (*functionPtr)(void)) {
+_GSM_FUNC_ void SetSyscall2(int number, void (*functionPtr)(void)) {
+	// SetSyscall (syscall 0x74): a0 = syscall number, a1 = handler address.
+	// Arguments are bound to $4/$5 explicitly and every register the kernel may
+	// trash is declared clobbered. (The old version returned with "jr $31" from
+	// inside the asm, which breaks as soon as the compiler inlines this function.)
+	register int a0 __asm__("$4") = number;
+	register void (*a1)(void) __asm__("$5") = functionPtr;
 	__asm__ __volatile__ (
-	".set noreorder\n"
-	".set noat\n"
 	"li $3, 0x74\n"
-    "add $4, $0, %0    \n"   // Specify the argument #1
-    "add $5, $0, %1    \n"   // Specify the argument #2
-   	"syscall\n"
-	"jr $31\n"
-	"nop\n"
-	".set at\n"
-	".set reorder\n"
-    :
-    : "r"( number ), "r"( functionPtr )
-    );
+	"syscall\n"
+	: "+r"(a0), "+r"(a1)
+	:
+	: "$2", "$3", "$6", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "hi", "lo", "memory"
+	);
 }
 
-_GSM_ENGINE_ u32* GetROMSyscallVectorTableAddress(void) {
+_GSM_FUNC_ u32* GetROMSyscallVectorTableAddress(void) {
 	//Search for Syscall Table in ROM
 	u32 i;
 	u32 startaddr;
@@ -330,7 +333,7 @@ _GSM_ENGINE_ u32* GetROMSyscallVectorTableAddress(void) {
 	return addr;
 }
 
-_GSM_ENGINE_ void InitGSM(u32 interlace, u32 mode, u32 ffmd, u64 display, u64 syncv, u64 smode2, int dx_offset, int dy_offset, u8 skip_videos)
+_GSM_FUNC_ void InitGSM(u32 interlace, u32 mode, u32 ffmd, u64 display, u64 syncv, u64 smode2, int dx_offset, int dy_offset, u8 skip_videos)
  {
 
 	u32* ROMSyscallTableAddress;
@@ -372,6 +375,7 @@ _GSM_ENGINE_ void InitGSM(u32 interlace, u32 mode, u32 ffmd, u64 display, u64 sy
 	"sync.p\n"				// Await instruction completion
 	".set at\n"
 	".set reorder\n"
+	: : : "$26", "memory"
 	);
 
 	// Replace Core Debug Exception Handler (V_DEBUG handler) by GSHandler
@@ -463,6 +467,7 @@ static inline void DeInitGSM(void)
 	"sync.p\n"				// Await instruction completion
 	".set at\n"
 	".set reorder\n"
+	: : : "$26", "memory"
 	);
 	ee_kmode_exit();
 	EI();
@@ -867,20 +872,22 @@ outer_loop_restart:
 	DBG_STAGE(STG_GREEN);
 
 	// Call sceSetGsCrt syscall in order to "bite" the new video mode
-	__asm__ __volatile__(
-		"li  $3, 0x02\n"   // Syscall Number = 2 (sceGsCrt)
-		"add $4, $0, %0\n"   // interlace
-		"add $5, $0, %1\n"   // mode
-		"add $6, $0, %2\n"   // ffmd
+	{
+		// Operands are bound to $4/$5/$6 (a0..a2). The old version let the compiler pick
+		// free registers while the asm overwrote $3-$6, so interlace/mode/ffmd could be
+		// clobbered before use -> garbage video mode -> "no signal".
+		register u32 a0 __asm__("$4") = predef_vmode[predef_vmode_idx].interlace;
+		register u32 a1 __asm__("$5") = predef_vmode[predef_vmode_idx].mode;
+		register u32 a2 __asm__("$6") = predef_vmode[predef_vmode_idx].ffmd;
 
-		"syscall\n"			// Perform the syscall
-		"nop\n"				// nop for Branch delay slot
-
-		:
-		:	"r" (predef_vmode[predef_vmode_idx].interlace), \
-			"r" (predef_vmode[predef_vmode_idx].mode), \
-			"r" (predef_vmode[predef_vmode_idx].ffmd)
-	);
+		__asm__ __volatile__(
+			"li  $3, 0x02\n"	// Syscall Number = 2 (SetGsCrt)
+			"syscall\n"		// Perform the syscall
+			: "+r"(a0), "+r"(a1), "+r"(a2)
+			:
+			: "$2", "$3", "$7", "$8", "$9", "$10", "$11", "$12", "$13", "$14", "$15", "$24", "$25", "hi", "lo", "memory"
+		);
+	}
 
 	DBG_STAGE(STG_BLUE);
 

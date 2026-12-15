@@ -1,0 +1,56 @@
+name: Build GSM + DS3 USB
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container: ghcr.io/ps2homebrew/ps2homebrew:main
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure git safe directory
+        run: git config --global --add safe.directory "$GITHUB_WORKSPACE"
+
+      - name: Build ds34usb.irx
+        run: |
+          cd ds34usb_src/iop
+          make clean || true
+          make
+          ls -la *.irx || ls -la
+
+      - name: Build GSM.ELF
+        run: |
+          make clean || true
+          make
+          ls -la *.ELF || true
+          ls -la
+
+      - name: Collect artifacts
+        run: |
+          mkdir -p out
+          cp -f GSM.ELF out/ 2>/dev/null || cp -f "uncompressed GSM.ELF" out/GSM-uncompressed.ELF || true
+          cp -f "uncompressed GSM.ELF" out/ 2>/dev/null || true
+          cp -f ds34usb_src/iop/ds34usb.irx out/ 2>/dev/null || true
+          # USBD from SDK
+          if [ -f "$PS2SDK/iop/irx/usbd.irx" ]; then
+            cp -f "$PS2SDK/iop/irx/usbd.irx" out/USBD.IRX
+          elif [ -f "$PS2SDK/iop/irx/usbd.irx" ]; then
+            cp -f "$PS2SDK/iop/irx/usbd.irx" out/USBD.IRX
+          else
+            find / -name "usbd.irx" 2>/dev/null | head -5 || true
+            USBD=$(find /usr /opt /ps2dev -name "usbd.irx" 2>/dev/null | head -1)
+            if [ -n "$USBD" ]; then cp -f "$USBD" out/USBD.IRX; fi
+          fi
+          ls -la out/
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: GSM-DS3USB
+          path: out/

@@ -58,21 +58,24 @@ clean:
 
 rebuild: clean all
 
+# bin2s helper: use system bin2s if available, otherwise our script
+BIN2S = $(shell command -v bin2s 2>/dev/null || command -v $(PS2DEV)/bin/bin2s 2>/dev/null || command -v $(PS2SDK)/bin/bin2s 2>/dev/null || echo ./genbin2s.sh)
+
 iomanx.s:
-	bin2s $(PS2SDK)/iop/irx/iomanX.irx iomanx.s iomanx_irx
+	$(BIN2S) $(PS2SDK)/iop/irx/iomanX.irx iomanx.s iomanx_irx
 
 filexio.s:
-	bin2s $(PS2SDK)/iop/irx/fileXio.irx filexio.s filexio_irx
+	$(BIN2S) $(PS2SDK)/iop/irx/fileXio.irx filexio.s filexio_irx
 
 ps2fs.s:
-	bin2s $(PS2SDK)/iop/irx/ps2fs.irx ps2fs.s ps2fs_irx
+	$(BIN2S) $(PS2SDK)/iop/irx/ps2fs.irx ps2fs.s ps2fs_irx
 
 fakehost.s:
-	bin2s $(PS2SDK)/iop/irx/fakehost.irx fakehost.s fakehost_irx
+	$(BIN2S) $(PS2SDK)/iop/irx/fakehost.irx fakehost.s fakehost_irx
 
 loader.s:
 	$(MAKE) -C loader
-	bin2s loader/loader.elf loader.s loader_elf
+	$(BIN2S) loader/loader.elf loader.s loader_elf
 
 
 # Generated IRX stubs (bin2s)

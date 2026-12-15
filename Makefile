@@ -25,7 +25,10 @@ EE_ASFLAGS += -I$(PS2SDK)/ee/include -I$(PS2SDK)/common/include -I.
 EE_LIBS = -lmc -lpad -lfileXio -lpatches -ldebug -lc -lkernel
 EE_LIBS += -L$(GSKIT)/lib -lgskit -ldmakit
 
-EE_LDFLAGS = -nostartfiles -Tlinkfile -L$(PS2SDK)/ee/lib -L$(PS2SDK)/sbv/lib -s
+# NOTE: do NOT use -nostartfiles. The PS2SDK crt0.o (linked automatically by the
+# compiler driver) provides _start and _exit. Our custom linkfile only lays out
+# the sections (ENTRY(_start)) and still needs crt0.o.
+EE_LDFLAGS = -Tlinkfile -Wl,-zmax-page-size=128 -L$(PS2SDK)/ee/lib -L$(PS2SDK)/sbv/lib -s
 
 # Compile .S with the C compiler driver so the preprocessor runs
 # (needed for #include "as_reg_compat.h" and ABI_EABI64)
@@ -38,7 +41,7 @@ EE_LDFLAGS = -nostartfiles -Tlinkfile -L$(PS2SDK)/ee/lib -L$(PS2SDK)/sbv/lib -s
 all: $(EE_BIN)
 	rm -f 'uncompressed $(PACKAGE).ELF'
 	mv $(PACKAGE).ELF 'uncompressed $(PACKAGE).ELF'
-	ee-strip 'uncompressed $(PACKAGE).ELF' || true
+	$(EE_STRIP) 'uncompressed $(PACKAGE).ELF' || true
 	@if command -v ps2-packer >/dev/null 2>&1; then \
 		ps2-packer 'uncompressed $(PACKAGE).ELF' $(PACKAGE).ELF >/dev/null; \
 	else \
